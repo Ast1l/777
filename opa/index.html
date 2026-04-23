@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Polytech Workspace | Enterprise Full Edition</title>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+ <style>
+ :root {
+ --primary: #6366f1;
+ --success: #22c55e;
+ --danger: #ef4444;
+ --warning: #f59e0b;
+ --bg: #0b0f1a;
+ --panel: rgba(23, 32, 53, 0.9);
+ --glass: rgba(255, 255, 255, 0.05);
+ --text: #f1f5f9;
+ --border: rgba(255, 255, 255, 0.1);
+ }
+
+ @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+ }
+
+ @keyframes zoomIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+ }
+
+ * { transition: all 0.2s ease; box-sizing: border-box; outline: none; }
+ body { font-family: 'Inter', sans-serif; margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; overflow: hidden; }
+
+ #auth-screen { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top, #1e293b 0%, #0b0f1a 100%); padding: 20px; }
+ .auth-card { animation: fadeInUp 0.5s ease; background: var(--panel); backdrop-filter: blur(20px); padding: 45px; border-radius: 32px; border: 1px solid var(--border); width: 100%; max-width: 480px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+ 
+ #qr-auth-zone { display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); animation: zoomIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+ #qr-canvas-login { background: white; padding: 15px; border-radius: 16px; margin: 20px auto; width: 180px; height: 180px; display: flex; justify-content: center; align-items: center; }
+
+ #app { display: none; width: 100%; height: 100%; grid-template-columns: 280px 1fr 340px; opacity: 0; }
+
+ .sidebar { background: rgba(0,0,0,0.4); padding: 30px 20px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+ .nav-item { padding: 16px 20px; border-radius: 15px; cursor: pointer; display: flex; align-items: center; gap: 15px; color: #94a3b8; font-weight: 500; text-decoration: none; font-size: 0.95rem; white-space: nowrap; }
+ .nav-item:hover { background: var(--glass); color: white; transform: translateX(8px); }
+ .nav-item.active { background: var(--primary); color: white; box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5); }
+
+ .content-tab { display: none; padding: 30px; height: 100%; flex-direction: column; overflow-y: auto; animation: fadeInUp 0.4s ease; }
+ 
+ .broadcast-grid { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 30px; width: 100%; min-height: 550px; }
+ 
+ .b-col { background: var(--panel); border-radius: 28px; padding: 25px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+ .b-col h3 { margin: 0; font-size: 0.8rem; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; font-weight: 800; }
+
+ input, select, textarea { width: 100%; padding: 15px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 14px; color: white; font-size: 0.9rem; }
+ textarea { resize: none; line-height: 1.5; }
+ 
+ .btn { padding: 16px; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 0.9rem; letter-spacing: 0.5px; }
+ .btn-main { background: var(--primary); color: white; }
+ .btn-success { background: var(--success); color: white; }
+ .btn-danger { background: var(--danger); color: white; }
+ .btn-add { background: transparent; color: var(--primary); border: 2px dashed var(--primary); }
+
+ .recipient-scroll { flex: 1; background: rgba(0,0,0,0.3); border-radius: 20px; padding: 20px; overflow-y: auto; border: 1px solid var(--border); }
+ 
+ .card-item { background: var(--glass); border-radius: 18px; padding: 20px; margin-bottom: 15px; border-left: 5px solid var(--primary); animation: fadeInUp 0.3s ease; position: relative; }
+ .card-sent { border-left-color: var(--success); }
+ .card-support { border-left-color: #a855f7; background: rgba(168, 85, 247, 0.05); }
+
+ .signature-pad-container { background: #fff; border-radius: 18px; overflow: hidden; margin-top: 10px; border: 2px solid var(--border); height: 120px; }
+ #signature-pad { width: 100%; height: 120px; cursor: crosshair; }
+
+ .avatar-circle { width: 90px; height: 90px; border-radius: 24px; margin: 10px auto; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; border: 4px solid var(--primary); background: linear-gradient(45deg, var(--primary), #818cf8); color: white; }
+
+ .ai-msg, .user-msg, .op-msg { padding: 14px 20px; border-radius: 22px; font-size: 0.95rem; max-width: 85%; margin-bottom: 12px; line-height: 1.5; position: relative; }
+ .ai-msg { align-self: flex-start; background: var(--glass); border: 1px solid var(--primary); border-bottom-left-radius: 4px; }
+ .user-msg { align-self: flex-end; background: var(--primary); border-bottom-right-radius: 4px; color: white; }
+ .op-msg { align-self: flex-start; background: #a855f7; border-bottom-left-radius: 4px; color: white; }
+
+ .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 3000; align-items: center; justify-content: center; backdrop-filter: blur(10px); padding: 20px; }
+ .modal-content { background: var(--panel); border: 1px solid var(--border); border-radius: 30px; width: 100%; max-width: 600px; max-height: 80vh; display: flex; flex-direction: column; padding: 30px; }
+
+ /* MOBILE ADAPTIVITY */
+ @media (max-width: 1024px) {
+    body { overflow-y: auto; height: auto; flex-direction: column; }
+    #app { grid-template-columns: 1fr; display: flex; flex-direction: column; height: auto; }
+    .sidebar { order: 1; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; overflow-x: auto; padding: 15px; }
+    #main-content { order: 2; height: 85vh; min-height: 600px; }
+    .right-panel { order: 3; border-left: none; border-top: 1px solid var(--border); padding-bottom: 40px; }
+    .broadcast-grid { grid-template-columns: 1fr; }
+ }
+ </style>
+</head>
+<body>
+
+<div id="auth-screen">
+    <div class="auth-card">
+        <h1 style="margin-bottom: 10px; font-weight: 900;">ВХОД</h1>
+        <p style="color: #94a3b8; margin-bottom: 30px;">Система управления Polytech.Pro</p>
+        <div id="login-fields">
+            <input type="text" id="login-input" placeholder="Логин" style="margin-bottom:15px"> 
+            <input type="password" id="pass-input" placeholder="Пароль" style="margin-bottom:20px">
+            <button class="btn btn-main" style="width:100%" onclick="handleAuth()">АВТОРИЗАЦИЯ</button>
+            <a href="javascript:void(0)" onclick="activateQRAuth()" style="display:block; margin-top:20px; color: var(--warning); font-size:0.85rem; text-decoration:none;">Войти через QR-код</a>
+        </div>
+        <div id="qr-auth-zone">
+            <div id="qr-canvas-login"></div>
+            <input type="text" id="qr-code-input" placeholder="Код подтверждения" maxlength="6" style="text-align: center; font-size: 1.3rem; margin-bottom:15px; letter-spacing: 5px;">
+            <button class="btn btn-success" style="width: 100%;" onclick="verifyQRLogin()">ПОДТВЕРДИТЬ</button>
+            <button class="btn" style="margin-top:15px; width:100%; background:none; color:#94a3b8;" onclick="cancelQRAuth()">Вернуться назад</button>
+        </div>
+    </div>
+</div>
+
+<div id="app">
+    <div class="sidebar">
+        <h2 style="color: var(--primary); margin-right: 20px;">POLYTECH</h2>
+        <div class="nav-item active" id="nav-chat" onclick="switchTab('chat')">🤖 Чат Помощник</div>
+        <div class="nav-item" id="nav-support" onclick="switchTab('support')" style="display:none;">🎧 Поддержка</div>
+        <div class="nav-item" id="nav-archive" onclick="switchTab('archive')">📁 Архив</div>
+        <div class="nav-item" id="nav-inbox" onclick="switchTab('inbox')">📥 Входящие</div>
+        <div class="nav-item" id="nav-outbox" onclick="switchTab('outbox')">📤 Исходящие</div>
+        <div class="nav-item" id="nav-broadcast" onclick="switchTab('broadcast')">📢 Рассылка</div>
+    </div>
+
+    <div id="main-content" style="flex:1; display: flex; flex-direction: column; overflow: hidden;">
+        <div class="content-tab" id="chat-tab" style="display: flex;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+                <h2>Интеллектуальный помощник</h2>
+                <div id="support-status" style="background: rgba(34, 197, 94, 0.1); color: var(--success); padding: 5px 15px; border-radius: 20px; font-size:0.75rem; font-weight: 800; border: 1px solid var(--success);">● СЕРВЕР ONLINE</div>
+            </div>
+            <div id="chat-box" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; padding-right:10px;">
+                <div class="ai-msg">Здравствуйте, я ИИ помощник. Задайте интересующий вопрос по существу.</div>
+            </div>
+            <div id="user-support-actions" style="display:none; margin-top:15px;">
+                <button class="btn btn-success" style="width:100%" onclick="resolveSupport()">ЗАКРЫТЬ ВОПРОС</button>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:20px; padding-bottom: 5px;">
+                <input type="text" id="msg-input" placeholder="Напишите сообщение..." onkeypress="if(event.key==='Enter') sendMsg()">
+                <button class="btn btn-main" style="width:70px" onclick="sendMsg()">➤</button>
+            </div>
+        </div>
+
+        <div class="content-tab" id="support-tab">
+            <h2>Панель оператора</h2>
+            <div id="support-list" class="recipient-scroll" style="background: transparent; border: none; padding: 0;"></div>
+        </div>
+
+        <div class="content-tab" id="archive-tab">
+            <h2>Архив завершенных переписок</h2>
+            <div class="recipient-scroll" id="archive-list"></div>
+        </div>
+        
+        <div class="content-tab" id="inbox-tab"><h2>Входящие уведомления</h2><div class="recipient-scroll" id="inbox-list"></div></div>
+        
+        <div class="content-tab" id="outbox-tab">
+            <h2>История ваших рассылок</h2>
+            <div class="recipient-scroll" id="outbox-list"></div>
+        </div>
+
+        <div class="content-tab" id="broadcast-tab">
+            <div class="broadcast-grid">
+                <div class="b-col">
+                    <h3>1. Текст сообщения</h3>
+                    <textarea id="b-text" placeholder="Введите содержание уведомления..." style="flex:1"></textarea>
+                    <div style="margin-top:10px">
+                        <label style="font-size: 0.7rem; opacity: 0.6; display: block; margin-bottom: 5px;">ПРИКРЕПИТЬ ФАЙЛ:</label>
+                        <input type="file" id="b-file" style="padding: 10px;">
+                    </div>
+                </div>
+                <div class="b-col">
+                    <h3>2. Целевая аудитория</h3>
+                    <select id="b-dept">
+                        <option value="IT">Информационные технологии</option>
+                        <option value="AUTO">Автомобильный транспорт</option>
+                        <option value="ECON">Экономика и учет</option>
+                        <option value="ENERGO">Энергетика</option>
+                        <option value="BUILD">Строительство</option>
+                        <option value="DESIGN">Дизайн</option>
+                        <option value="AGRO">Агрономия</option>
+                        <option value="TOUR">Туризм</option>
+                        <option value="ALL">Весь колледж (Общая)</option>
+                    </select>
+                    <select id="b-role" style="margin-top:10px">
+                        <option value="student">Студент</option>
+                        <option value="teacher">Преподаватель</option>
+                        <option value="kurator">Куратор</option>
+                        <option value="laborant">Лаборант</option>
+                        <option value="zav">Заведующий кафедрой</option>
+                        <option value="metodist">Методист</option>
+                        <option value="buh">Бухгалтерия</option>
+                    </select>
+                    <button class="btn btn-add" style="margin-top:10px" onclick="addGroup()">➕ ДОБАВИТЬ ГРУППУ</button>
+                    <div id="added-groups" class="recipient-scroll" style="margin-top:15px; max-height:180px; background: rgba(0,0,0,0.5);"></div>
+                </div>
+                <div class="b-col">
+                    <h3>3. Авторизация</h3>
+                    <div class="signature-pad-container"><canvas id="signature-pad"></canvas></div>
+                    <button class="btn btn-success" style="margin-top:20px" onclick="sendBroadcast()">ОТПРАВИТЬ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar right-panel" style="text-align:center; border-left: 1px solid var(--border); border-right: none;">
+        <div id="u-avatar" class="avatar-circle"></div>
+        <h3 id="u-name" style="margin-bottom: 5px;">Имя</h3>
+        <div id="u-role" style="color:var(--primary); font-size:0.85rem; font-weight:800; text-transform: uppercase;">Роль</div>
+        <div id="qrcode-sidebar" style="margin:30px auto; background:white; padding:12px; border-radius:18px; width:150px; height:150px; display:flex; justify-content:center; align-items:center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);"></div>
+        <div style="flex:1"></div>
+        <button class="btn btn-danger" style="width:100%; border-radius: 18px;" onclick="location.reload()">ВЫЙТИ</button>
+    </div>
+</div>
+
+<div id="modal-archive" class="modal">
+    <div class="modal-content">
+        <h2 id="modal-title" style="margin-top:0">История диалога</h2>
+        <div id="modal-body" style="flex:1; overflow-y:auto; padding:15px; background:rgba(0,0,0,0.2); border-radius:15px; margin-bottom:20px;"></div>
+        <button class="btn btn-main" onclick="closeModal()">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<script>
+    const GROQ_KEY = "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"; 
+    let currentUser = null, messages = [], supportRequests = [], archivedRequests = [], selectedGroups = [], currentAuthCode = "";
+    let isSupportActive = false; 
+
+    const users = {
+        "astil": { name: "admin", role: "IT Директор", pass: "123456" },
+        "kamal": { name: "Камал", role: "Студент", pass: "654321" }
+    };
+
+    function handleAuth() {
+        const login = document.getElementById('login-input').value.toLowerCase();
+        const pass = document.getElementById('pass-input').value;
+        if(users[login] && users[login].pass === pass) enterApp(login);
+        else alert("Неверные данные для входа!");
+    }
+
+    function enterApp(login) {
+        currentUser = login;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'grid';
+        setTimeout(() => {
+            document.getElementById('app').style.opacity = '1';
+            resizeCanvas();
+        }, 50);
+        document.getElementById('u-name').innerText = users[login].name;
+        document.getElementById('u-role').innerText = users[login].role;
+        document.getElementById('u-avatar').innerText = users[login].name[0].toUpperCase();
+        
+        if(login === 'astil') document.getElementById('nav-support').style.display = 'flex';
+        
+        const qrBox = document.getElementById("qrcode-sidebar");
+        qrBox.innerHTML = "";
+        new QRCode(qrBox, { text: login, width: 130, height: 130, colorDark : "#0b0f1a" });
+    }
+
+    async function sendMsg() {
+        const inp = document.getElementById('msg-input'), box = document.getElementById('chat-box');
+        if(!inp.value) return;
+        const q = inp.value;
+        box.innerHTML += `<div class="user-msg">${q}</div>`;
+        inp.value = "";
+        box.scrollTop = box.scrollHeight;
+        
+        if(q.toLowerCase().includes("оператор")) {
+            box.innerHTML += `<div class="ai-msg">Перевожу. Опишите проблему для <b>admin</b>.</div>`;
+            if(!supportRequests.find(r => r.user === users[currentUser].name)) {
+                supportRequests.push({ id: Date.now(), user: users[currentUser].name, date: new Date().toLocaleString() });
+            }
+            isSupportActive = true; 
+            updateSupportUI();
+            document.getElementById('user-support-actions').style.display = 'block';
+            box.scrollTop = box.scrollHeight;
+            return;
+        }
+
+        if(isSupportActive) return;
+
+        const lid = "ai-"+Date.now();
+        box.innerHTML += `<div class="ai-msg" id="${lid}">...</div>`;
+        try {
+            const r = await fetch("https://api.groq.com/openai/v1/chat/completions", { 
+                method: "POST", 
+                headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    model: "llama-3.3-70b-versatile", 
+                    messages: [{role: "system", content: "Ты помощник ВПК. Отвечай кратко."}, {role: "user", content: q}] 
+                })
+            });
+            const d = await r.json();
+            document.getElementById(lid).innerText = d.choices[0].message.content;
+        } catch { document.getElementById(lid).innerText = "Ошибка соединения с ИИ."; }
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function updateSupportUI() {
+        const list = document.getElementById('support-list');
+        const currentChatHtml = document.getElementById('chat-box').innerHTML;
+        list.innerHTML = "";
+        supportRequests.forEach((req, idx) => {
+            list.innerHTML += `
+            <div class="card-item card-support">
+                <b>📞 Чат: ${req.user}</b>
+                <div style="background:rgba(0,0,0,0.4); padding:15px; border-radius:15px; height:250px; overflow-y:auto; font-size:0.9rem; margin:15px 0;">
+                    ${currentChatHtml}
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="text" id="ans-${idx}" placeholder="Ответ..." style="flex:1">
+                    <button class="btn btn-main" onclick="adminReply(${idx})">ОТПРАВИТЬ</button>
+                    <button class="btn btn-danger" onclick="closeSupport(${idx})">ЗАКРЫТЬ</button>
+                </div>
+            </div>`;
+        });
+    }
+
+    function adminReply(idx) {
+        const text = document.getElementById(`ans-${idx}`).value;
+        if(!text) return;
+        const box = document.getElementById('chat-box');
+        box.innerHTML += `<div class="op-msg"><b>Поддержка:</b> ${text}</div>`;
+        box.scrollTop = box.scrollHeight;
+        document.getElementById(`ans-${idx}`).value = "";
+        updateSupportUI();
+    }
+
+    function closeSupport(idx) {
+        if(supportRequests[idx]) {
+            archivedRequests.unshift({ 
+                user: supportRequests[idx].user, 
+                date: supportRequests[idx].date, 
+                history: document.getElementById('chat-box').innerHTML 
+            });
+            supportRequests.splice(idx, 1);
+        }
+        isSupportActive = false; 
+        document.getElementById('chat-box').innerHTML = '<div class="ai-msg">Вопрос закрыт. ИИ снова работает. Чем помочь?</div>';
+        document.getElementById('user-support-actions').style.display = 'none';
+        updateSupportUI();
+        updateArchiveUI();
+    }
+
+    function updateArchiveUI() {
+        const arch = document.getElementById('archive-list');
+        arch.innerHTML = archivedRequests.map((a, i) => `
+            <div class="card-item" onclick="viewArchive(${i})" style="cursor:pointer">
+                <b>Тикет: ${a.user}</b> - <small>${a.date}</small>
+            </div>`).join("");
+    }
+
+    function viewArchive(i) {
+        document.getElementById('modal-title').innerText = "Архив: " + archivedRequests[i].user;
+        document.getElementById('modal-body').innerHTML = archivedRequests[i].history;
+        document.getElementById('modal-archive').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('modal-archive').style.display = 'none'; }
+
+    function addGroup() {
+        const d = document.getElementById('b-dept'), r = document.getElementById('b-role');
+        const val = d.options[d.selectedIndex].text + " → " + r.options[r.selectedIndex].text;
+        selectedGroups.push(val);
+        document.getElementById('added-groups').innerHTML += `<div class="card-item" style="padding:10px; margin-bottom:5px; font-size:0.8rem;">✅ ${val}</div>`;
+    }
+
+    function sendBroadcast() {
+        const text = document.getElementById('b-text').value;
+        if(!text || selectedGroups.length === 0) return alert("Заполните текст и группы!");
+        messages.unshift({ id: Date.now(), text, time: new Date().toLocaleString(), groups: [...selectedGroups] });
+        alert("Отправлено!");
+        document.getElementById('b-text').value = "";
+        document.getElementById('added-groups').innerHTML = "";
+        selectedGroups = [];
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        updateOutboxUI();
+    }
+
+    function updateOutboxUI() {
+        const out = document.getElementById('outbox-list');
+        out.innerHTML = messages.map(m => `<div class="card-item card-sent"><b>${m.time}</b><p>${m.text}</p><small>${m.groups.join(" | ")}</small></div>`).join("");
+    }
+
+    function switchTab(t) {
+        document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+        document.querySelectorAll(".content-tab").forEach(c => c.style.display = "none");
+        document.getElementById('nav-'+t).classList.add('active');
+        document.getElementById(t+'-tab').style.display = 'flex';
+        if(t==='broadcast') setTimeout(resizeCanvas, 100);
+    }
+
+    const canvas = document.getElementById('signature-pad');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    canvas.addEventListener('mousedown', (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+    canvas.addEventListener('mousemove', (e) => { if(!drawing) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); ctx.strokeStyle = "#000"; });
+    window.addEventListener('mouseup', () => drawing = false);
+    
+    function resizeCanvas() { if(canvas && canvas.parentElement) { canvas.width = canvas.parentElement.offsetWidth; canvas.height = 120; } }
+
+    function activateQRAuth() { 
+        document.getElementById('login-fields').style.display='none'; 
+        document.getElementById('qr-auth-zone').style.display='block'; 
+        currentAuthCode = Math.floor(100000 + Math.random() * 900000).toString();
+        document.getElementById('qr-canvas-login').innerHTML = "";
+        new QRCode(document.getElementById("qr-canvas-login"), { text: currentAuthCode, width: 160, height: 160 });
+    }
+    function cancelQRAuth() { document.getElementById('login-fields').style.display='block'; document.getElementById('qr-auth-zone').style.display='none'; }
+    function verifyQRLogin() {
+        if(document.getElementById('qr-code-input').value === currentAuthCode) enterApp("astil");
+        else alert('Неверный код!');
+    }
+    function resolveSupport() { closeSupport(0); }
+    
+    window.addEventListener('resize', resizeCanvas);
+</script>
+</body>
+</html>
